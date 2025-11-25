@@ -32,7 +32,7 @@ namespace CloudGames.BFF.Orders.Services
 
         public async Task<GameDto> GetById(Guid id)
         {
-            var response = await _httpClient.GetAsync($"/games/{id}");
+            var response = await _httpClient.GetAsync($"/api/games/{id}");
 
             HandleErrorResponse(response);
 

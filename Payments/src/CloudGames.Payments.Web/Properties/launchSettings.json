@@ -2,11 +2,12 @@
   "profiles": {
     "CloudGames.Payments.Web": {
       "commandName": "Project",
-      "launchBrowser": false,
+      "launchBrowser": true,
+      "launchUrl": "swagger",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
-      "applicationUrl": "http://localhost:5003"
+      "applicationUrl": "http://localhost:5003;https://localhost:7003"
     }
   }
 }

@@ -27,6 +27,16 @@ builder.Services.AddPaymentsMessaging(config);
 // Registra serviço de confirmação de pagamento em background
 builder.Services.AddHostedService<CloudGames.Payments.Web.Services.PaymentConfirmationService>();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Total",
+        builder =>
+            builder
+                .AllowAnyOrigin()
+                .AllowAnyMethod()
+                .AllowAnyHeader());
+});
+
 var app = builder.Build();
 
 await CloudGames.Payments.Infra.Data.DatabaseInitializer.EnsureDatabaseMigratedAsync(app.Services);
@@ -39,7 +49,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseSerilogRequestLogging();
 app.UseMiddleware<CorrelationMiddleware>();
-app.UseCors("frontend");
+app.UseCors("Total");
 // REMOVIDO: app.UseAuthentication(); - APIM gerencia autenticação
 // REMOVIDO: app.UseAuthorization(); - APIM gerencia autorização
 

@@ -30,13 +30,12 @@ public class PaymentsController : ControllerBase
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Initiate(
-        [FromBody] InitiatePaymentRequestDto dto,
-        [FromHeader] string? userId)
+    public async Task<IActionResult> Initiate([FromBody] InitiatePaymentRequestDto dto, [FromHeader] string? userId)
     {
         // Em produção, APIM valida o usuário e passa informações via headers
         // Em desenvolvimento, userId pode ser passado via header para testes
         Guid userGuid;
+
         if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out userGuid))
         {
             // Para desenvolvimento/testes sem APIM, usa um ID de usuário padrão
@@ -44,14 +43,14 @@ public class PaymentsController : ControllerBase
             _logger.LogWarning("Nenhum userId fornecido, usando padrão para desenvolvimento: {UserId}", userGuid);
         }
 
-        _logger.LogInformation("Iniciando pagamento. UserId={UserId}, GameId={GameId}, Amount={Amount}", 
+        _logger.LogInformation("Iniciando pagamento. UserId={UserId}, GameId={GameId}, Amount={Amount}",
             userGuid, dto.GameId, dto.Amount);
-        
+
         var resp = await _mediator.Send(new InitiatePaymentCommand(userGuid, dto));
-        
-        _logger.LogInformation("Pagamento criado com id {PaymentId} e status {Status}.", 
+
+        _logger.LogInformation("Pagamento criado com id {PaymentId} e status {Status}.",
             resp.PaymentId, resp.Status);
-        
+
         return Accepted($"/api/payments/{resp.PaymentId}/status", new { paymentId = resp.PaymentId });
     }
 
@@ -64,7 +63,7 @@ public class PaymentsController : ControllerBase
     public async Task<IActionResult> Status(Guid id)
     {
         _logger.LogInformation("Obtendo status do pagamento {PaymentId}.", id);
-        
+
         try
         {
             var resp = await _mediator.Send(new GetPaymentStatusQuery(id));

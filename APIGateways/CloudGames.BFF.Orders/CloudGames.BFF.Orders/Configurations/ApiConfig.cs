@@ -16,7 +16,7 @@ namespace CloudGames.BFF.Orders.Configurations
 
             services.AddCors(options =>
             {
-                options.AddPolicy("SpaCorsPolicy", policy =>
+                options.AddPolicy("Total", policy =>
                 {
                     policy
                         .WithOrigins(allowedOrigin)

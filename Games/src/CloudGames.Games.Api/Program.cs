@@ -57,12 +57,22 @@ if (isDevelopment && !string.IsNullOrEmpty(elasticEndpoint))
     builder.Services.AddSingleton<ISearchService, ElasticSearchService>();
     builder.Services.AddHostedService<CloudGames.Games.Api.Services.ElasticsearchSyncService>();
     Log.Information("Search: Elasticsearch - {Endpoint}", elasticEndpoint);
+
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("Total",
+            builder =>
+                builder
+                    .AllowAnyOrigin()
+                    .AllowAnyMethod()
+                    .AllowAnyHeader());
+    });
 }
 else
 {
     // Production or Development without Elasticsearch
     builder.Services.AddScoped<ISearchService, EfSearchService>();
-    
+
     if (!isDevelopment && !string.IsNullOrEmpty(elasticEndpoint))
     {
         Log.Warning("Elasticsearch config ignored in Production - using EF Search");
@@ -117,6 +127,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("Total");
 app.UseHttpMetrics();
 
 app.MapHealthChecks("/health");

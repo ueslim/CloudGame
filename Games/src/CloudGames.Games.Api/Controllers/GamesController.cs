@@ -1,10 +1,9 @@
-using CloudGames.Games.Application.Interfaces;
 using CloudGames.Games.Api.DTOs;
-using CloudGames.Games.Domain.Entities;
-using CloudGames.Games.Infrastructure.Services;
 using CloudGames.Games.Api.Services;
-using Microsoft.AspNetCore.Mvc;
+using CloudGames.Games.Application.Interfaces;
 using CloudGames.Games.Infrastructure.Data;
+using CloudGames.Games.Infrastructure.Services;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace CloudGames.Games.Api.Controllers;
@@ -42,10 +41,10 @@ public class GamesController : ControllerBase
     {
         var games = await _gameService.GetAllGamesAsync();
         var gameDtos = GameMappingService.ToDto(games).ToList();
-        
+
         // Aplicar promoções ativas
         await ApplyActivePromotionsAsync(gameDtos);
-        
+
         return Ok(gameDtos);
     }
 
@@ -60,12 +59,12 @@ public class GamesController : ControllerBase
         var game = await _gameService.GetGameByIdAsync(id);
         if (game == null)
             return NotFound(new { mensagem = "Jogo não encontrado" });
-        
+
         var gameDto = GameMappingService.ToDto(game);
-        
+
         // Aplicar promoção ativa se existir
         await ApplyActivePromotionsAsync(new List<GameDto> { gameDto });
-        
+
         return Ok(gameDto);
     }
 
@@ -102,7 +101,7 @@ public class GamesController : ControllerBase
         var updated = await _gameService.UpdateGameAsync(id, game);
         if (updated == null)
             return NotFound(new { mensagem = "Jogo não encontrado" });
-        
+
         _logger.LogInformation("Jogo atualizado: {GameId}", id);
         return Ok(GameMappingService.ToDto(updated));
     }
@@ -118,7 +117,7 @@ public class GamesController : ControllerBase
         var deleted = await _gameService.DeleteGameAsync(id);
         if (!deleted)
             return NotFound(new { mensagem = "Jogo não encontrado" });
-        
+
         _logger.LogInformation("Jogo removido: {GameId}", id);
         return NoContent();
     }
@@ -130,6 +129,7 @@ public class GamesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    [Obsolete("IT WAS MOVED TO BFF, WILL BE REMOVED")]
     public async Task<IActionResult> Buy(Guid id, [FromHeader] string? userId)
     {
         // Em produção, APIM valida o usuário e passa informações via headers
@@ -156,19 +156,19 @@ public class GamesController : ControllerBase
             var activePromotion = await _context.Promotions
                 .Where(p => p.GameId == id && p.StartDate <= now && p.EndDate >= now)
                 .FirstOrDefaultAsync();
-            
+
             // Calcular preço final (com promoção ou sem)
             var finalPrice = game.Price;
             if (activePromotion != null && game.Price.HasValue)
             {
                 finalPrice = game.Price.Value * (1 - activePromotion.DiscountPercentage / 100);
-                _logger.LogInformation("Promoção ativa aplicada: {Discount}% de desconto. Preço original: {OriginalPrice}, Preço final: {FinalPrice}", 
+                _logger.LogInformation("Promoção ativa aplicada: {Discount}% de desconto. Preço original: {OriginalPrice}, Preço final: {FinalPrice}",
                     activePromotion.DiscountPercentage, game.Price, finalPrice);
             }
-            
+
             // Chama API de Pagamentos para iniciar pagamento
             var httpClient = _httpClientFactory.CreateClient("PaymentsApi");
-            
+
             var paymentRequest = new
             {
                 gameId = id,
@@ -179,11 +179,11 @@ public class GamesController : ControllerBase
             {
                 Content = JsonContent.Create(paymentRequest)
             };
-            
+
             // Encaminha header userId (padrão APIM)
             request.Headers.Add("userId", userId);
 
-            _logger.LogInformation("Iniciando pagamento para usuario {UserId}, jogo {GameId}, valor {Amount}", 
+            _logger.LogInformation("Iniciando pagamento para usuario {UserId}, jogo {GameId}, valor {Amount}",
                 userId, id, finalPrice);
 
             var response = await httpClient.SendAsync(request);
@@ -197,7 +197,7 @@ public class GamesController : ControllerBase
             // Extrai paymentId do header Location da resposta
             var location = response.Headers.Location?.ToString();
             string? paymentId = null;
-            
+
             if (!string.IsNullOrEmpty(location))
             {
                 // Extrai ID do pagamento da location: /api/payments/{id}/status
@@ -211,7 +211,7 @@ public class GamesController : ControllerBase
                 return StatusCode(500, new { mensagem = "Erro ao processar pagamento" });
             }
 
-            _logger.LogInformation("Pagamento {PaymentId} criado para usuario {UserId} e jogo {GameId}", 
+            _logger.LogInformation("Pagamento {PaymentId} criado para usuario {UserId} e jogo {GameId}",
                 paymentId, userId, id);
 
             return Ok(new { paymentId });
@@ -235,7 +235,7 @@ public class GamesController : ControllerBase
     [ProducesResponseType(typeof(IEnumerable<GameDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IEnumerable<GameDto>>> Search(
-        [FromQuery] string query, 
+        [FromQuery] string query,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(query))
@@ -246,18 +246,18 @@ public class GamesController : ControllerBase
             _logger.LogInformation("Buscando jogos com query: {Query}", query);
             var games = await _searchService.SearchGamesAsync(query, cancellationToken);
             _logger.LogInformation("Encontrados {Count} jogos para query: {Query}", games.Count(), query);
-            
+
             var gameDtos = GameMappingService.ToDto(games).ToList();
-            
+
             // Aplicar promoções ativas
             await ApplyActivePromotionsAsync(gameDtos);
-            
+
             return Ok(gameDtos);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro ao buscar jogos com query: {Query}", query);
-            return StatusCode(StatusCodes.Status500InternalServerError, 
+            return StatusCode(StatusCodes.Status500InternalServerError,
                 new { mensagem = "Ocorreu um erro ao buscar jogos" });
         }
     }
@@ -279,7 +279,7 @@ public class GamesController : ControllerBase
             var games = await _gameService.GetAllGamesAsync();
             var gamesList = games.ToList();
             await elasticService.IndexGamesAsync(gamesList);
-            
+
             _logger.LogInformation("Elasticsearch manual sync: {Count} games", gamesList.Count);
             return Ok(new { count = gamesList.Count });
         }
@@ -289,7 +289,7 @@ public class GamesController : ControllerBase
             return StatusCode(500, new { mensagem = "Erro ao sincronizar" });
         }
     }
-    
+
     /// <summary>
     /// Aplica promoções ativas aos jogos
     /// </summary>
@@ -297,15 +297,15 @@ public class GamesController : ControllerBase
     {
         if (gameDtos == null || !gameDtos.Any())
             return;
-        
+
         var gameIds = gameDtos.Select(g => g.Id).ToList();
         var now = DateTime.UtcNow;
-        
+
         // Buscar promoções ativas para os jogos
         var activePromotions = await _context.Promotions
             .Where(p => gameIds.Contains(p.GameId) && p.StartDate <= now && p.EndDate >= now)
             .ToListAsync();
-        
+
         // Aplicar promoções aos DTOs
         foreach (var gameDto in gameDtos)
         {
@@ -318,4 +318,3 @@ public class GamesController : ControllerBase
         }
     }
 }
-

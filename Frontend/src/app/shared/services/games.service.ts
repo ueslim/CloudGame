@@ -1,7 +1,7 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../../environments/environment';
-import { Observable } from 'rxjs';
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { environment } from "../../../environments/environment";
+import { Observable } from "rxjs";
 
 export interface GameDto {
   id: string;
@@ -26,15 +26,12 @@ export interface CreateGameDto {
   coverImageUrl?: string;
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class GamesService {
   private readonly baseUrl = environment.GAMES_API;
+  private readonly baseUrlBff = environment.BFF_API;
 
   constructor(private http: HttpClient) {}
-
-  getAll(): Observable<GameDto[]> {
-    return this.http.get<GameDto[]>(`${this.baseUrl}`);
-  }
 
   // Temporary alias for backwards compatibility; prefer getAll()
   list(): Observable<GameDto[]> {
@@ -43,10 +40,6 @@ export class GamesService {
 
   getById(id: string): Observable<GameDto> {
     return this.http.get<GameDto>(`${this.baseUrl}/${id}`);
-  }
-
-  purchase(id: string): Observable<{ paymentId: string }> {
-    return this.http.post<{ paymentId: string }>(`${this.baseUrl}/${id}/purchase`, {});
   }
 
   create(payload: CreateGameDto): Observable<GameDto> {
@@ -64,6 +57,14 @@ export class GamesService {
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
+
+  //Gateway
+
+  getAll(): Observable<GameDto[]> {
+    return this.http.get<GameDto[]>(`${this.baseUrlBff}/games`);
+  }
+
+  purchase(id: string): Observable<{ paymentId: string }> {
+    return this.http.post<{ paymentId: string }>(`${this.baseUrlBff}/orders/${id}/purchase`, {});
+  }
 }
-
-
