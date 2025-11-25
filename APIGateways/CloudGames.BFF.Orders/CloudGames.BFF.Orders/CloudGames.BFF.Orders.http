@@ -1,0 +1,6 @@
+@CloudGames.BFF.Orders_HostAddress = http://localhost:5289
+
+GET {{CloudGames.BFF.Orders_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
