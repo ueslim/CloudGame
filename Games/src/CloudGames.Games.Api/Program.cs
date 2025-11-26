@@ -1,6 +1,7 @@
 using CloudGames.Games.Api.Middleware;
 using CloudGames.Games.Application.Interfaces;
 using CloudGames.Games.Infrastructure.Data;
+using CloudGames.Games.Infrastructure.Outbox;
 using CloudGames.Games.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
@@ -108,6 +109,7 @@ builder.Services.AddSingleton(sp =>
 
 // Register Payment Event Consumer background service
 builder.Services.AddHostedService<CloudGames.Games.Api.Services.PaymentEventConsumer>();
+builder.Services.AddHostedService<OutboxPublisher>();
 
 var app = builder.Build();
 

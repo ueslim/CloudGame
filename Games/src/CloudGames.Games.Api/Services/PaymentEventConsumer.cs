@@ -72,9 +72,9 @@ public class PaymentEventConsumer : BackgroundService
 
                             using var scope = _serviceProvider.CreateScope();
                             var gameService = scope.ServiceProvider.GetRequiredService<IGameService>();
-                            
+
                             // Passa o valor efetivamente pago (com desconto se aplicável)
-                            await gameService.BuyGameAsync(eventData.GameId, eventData.UserId.ToString(), eventData.Amount);
+                            await gameService.RegisterPurchaseAsync(eventData.GameId, eventData.UserId.ToString(), eventData.Amount);
 
                             _logger.LogInformation(
                                 "Jogo {GameId} adicionado à biblioteca do usuario {UserId} com valor {Amount}",
@@ -110,12 +110,11 @@ public class PaymentEventConsumer : BackgroundService
         _logger.LogInformation("Consumidor de eventos de pagamento parado");
     }
 
-        private class PaymentApprovedEvent
-        {
-            public Guid PaymentId { get; set; }
-            public Guid UserId { get; set; }
-            public Guid GameId { get; set; }
-            public decimal Amount { get; set; }
-        }
+    private class PaymentApprovedEvent
+    {
+        public Guid PaymentId { get; set; }
+        public Guid UserId { get; set; }
+        public Guid GameId { get; set; }
+        public decimal Amount { get; set; }
+    }
 }
-

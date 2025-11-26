@@ -10,5 +10,5 @@ public class Game
     public DateTime? ReleaseDate { get; set; }
     public decimal? Price { get; set; }
     public string? CoverImageUrl { get; set; }
+    public int Stock { get; set; }
 }
-

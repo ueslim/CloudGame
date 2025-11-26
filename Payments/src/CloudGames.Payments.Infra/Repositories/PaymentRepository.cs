@@ -41,4 +41,15 @@ public class PaymentRepository : IPaymentRepository
     {
         await _db.SaveChangesAsync(ct);
     }
+
+    public async Task<Payment?> GetLastApprovedPaymentAsync(Guid userId, Guid gameId, CancellationToken ct = default)
+    {
+        return await _db.Payments
+             .Where(p =>
+                 p.UserId == userId &&
+                 p.GameId == gameId &&
+                 p.Status == PaymentStatus.Approved)
+             .OrderByDescending(p => p.CreatedAt)
+             .FirstOrDefaultAsync(ct);
+    }
 }

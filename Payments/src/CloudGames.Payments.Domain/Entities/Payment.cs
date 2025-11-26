@@ -1,6 +1,7 @@
 namespace CloudGames.Payments.Domain.Entities;
 
-public enum PaymentStatus { Pending, Approved, Declined }
+public enum PaymentStatus
+{ Pending, Approved, Declined, Refunded }
 
 public class Payment
 {
@@ -38,6 +39,15 @@ public class Payment
         if (Status != PaymentStatus.Pending) return;
         Status = PaymentStatus.Declined;
         _domainEvents.Add(new Events.PaymentDeclined(Id, UserId, GameId, Amount, reason));
+    }
+
+    public void Refund(string reason)
+    {
+        if (Status != PaymentStatus.Approved)
+            return;
+
+        Status = PaymentStatus.Refunded;
+        _domainEvents.Add(new Events.PaymentRefunded(Id, UserId, GameId, Amount, reason));
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

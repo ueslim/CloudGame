@@ -48,7 +48,11 @@ public class OutboxPublisher : BackgroundService
                 {
                     try
                     {
-                        await _queueClient.SendMessageAsync(msg.Payload, stoppingToken);
+                        if (msg.Type == "PaymentApproved")
+                        {
+                            await _queueClient.SendMessageAsync(msg.Payload, cancellationToken: stoppingToken);
+                        }
+
                         msg.ProcessedAt = DateTime.UtcNow;
                     }
                     catch (Exception ex)

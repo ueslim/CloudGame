@@ -1,10 +1,10 @@
-using System.Text.Json;
 using CloudGames.Games.Application.Interfaces;
 using CloudGames.Games.Domain.Entities;
 using CloudGames.Games.Infrastructure.Data;
 using CloudGames.Games.Infrastructure.Metrics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace CloudGames.Games.Infrastructure.Services;
 
@@ -15,7 +15,7 @@ public class GameService : IGameService
     private readonly ILogger<GameService> _logger;
 
     public GameService(
-        GamesDbContext context, 
+        GamesDbContext context,
         ILogger<GameService> logger,
         ISearchService? searchService = null)
     {
@@ -115,11 +115,20 @@ public class GameService : IGameService
         return true;
     }
 
-    public async Task BuyGameAsync(Guid gameId, string userId, decimal paidAmount)
+    public async Task RegisterPurchaseAsync(Guid gameId, string userId, decimal paidAmount)
     {
         var game = await _context.Games.FindAsync(gameId);
+
         if (game == null)
             throw new InvalidOperationException("Jogo não encontrado");
+
+        if (game.Stock <= 0)
+        {
+            await GenerateOutOfStockEvent(gameId, userId, paidAmount);
+            return;
+        }
+
+        game.Stock -= 1;
 
         // Criar evento GamePurchased com o valor efetivamente pago (com desconto se aplicável)
         var gamePurchasedEvent = new
@@ -225,5 +234,37 @@ public class GameService : IGameService
             }
         }
     }
-}
 
+    private async Task GenerateOutOfStockEvent(Guid gameId, string userId, decimal paidAmount)
+    {
+        _logger.LogWarning("Compra recusada por falta de estoque. GameId={GameId}, UserId={UserId}", gameId, userId);
+
+        var outOfStockEvent = new
+        {
+            GameId = gameId,
+            UserId = userId,
+            TriedAt = DateTime.UtcNow,
+            Price = paidAmount
+        };
+
+        var outOfStockJson = JsonSerializer.Serialize(outOfStockEvent);
+
+        _context.OutboxMessages.Add(new OutboxMessage
+        {
+            Id = Guid.NewGuid(),
+            Type = "GameOutOfStock",
+            Payload = outOfStockJson,
+            OccurredAt = DateTime.UtcNow
+        });
+
+        _context.StoredEvents.Add(new StoredEvent
+        {
+            Id = Guid.NewGuid(),
+            Type = "GameOutOfStock",
+            Data = outOfStockJson,
+            OccurredAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync();
+    }
+}

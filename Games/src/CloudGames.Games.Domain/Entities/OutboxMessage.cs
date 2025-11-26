@@ -7,5 +7,5 @@ public class OutboxMessage
     public string Payload { get; set; } = string.Empty;
     public DateTime OccurredAt { get; set; }
     public DateTime? ProcessedAt { get; set; }
+    public int AttemptCount { get; set; }
 }
-
