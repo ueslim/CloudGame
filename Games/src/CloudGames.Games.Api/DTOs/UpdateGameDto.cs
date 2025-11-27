@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using CloudGames.Games.Api.Validation;
+using System.ComponentModel.DataAnnotations;
 
 namespace CloudGames.Games.Api.DTOs;
 
@@ -26,4 +26,6 @@ public class UpdateGameDto
     [MaxLength(500)]
     [OptionalUrl]
     public string? CoverImageUrl { get; set; }
+
+    public int Stock { get; set; }
 }

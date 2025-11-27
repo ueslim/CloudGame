@@ -15,7 +15,8 @@ public static class GameMappingService
             Publisher = dto.Publisher,
             ReleaseDate = dto.ReleaseDate,
             Price = dto.Price,
-            CoverImageUrl = dto.CoverImageUrl
+            CoverImageUrl = dto.CoverImageUrl,
+            Stock = dto.Stock
         };
     }
 
@@ -30,7 +31,8 @@ public static class GameMappingService
             Publisher = dto.Publisher,
             ReleaseDate = dto.ReleaseDate,
             Price = dto.Price,
-            CoverImageUrl = dto.CoverImageUrl
+            CoverImageUrl = dto.CoverImageUrl,
+            Stock = dto.Stock
         };
     }
 
@@ -45,7 +47,8 @@ public static class GameMappingService
             Publisher = entity.Publisher,
             ReleaseDate = entity.ReleaseDate,
             Price = entity.Price,
-            CoverImageUrl = entity.CoverImageUrl
+            CoverImageUrl = entity.CoverImageUrl,
+            Stock = entity.Stock
         };
     }
 

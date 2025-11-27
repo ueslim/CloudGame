@@ -1,41 +1,57 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { PaymentsService, PaymentStatus } from '../../../shared/services/payments.service';
-import { Router } from '@angular/router';
-import { catchError, interval, of, Subject, switchMap, takeUntil, tap } from 'rxjs';
+import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
+import { Subject, interval, takeUntil, switchMap, catchError, of } from "rxjs";
+import { PaymentsService, PaymentStatus } from "../../../shared/services/payments.service";
+import { PaymentNotificationsService } from "src/app/shared/services/payment-notifications.service";
 
 @Component({
-  selector: 'app-payment-status',
-  templateUrl: './payment-status.component.html',
+  selector: "app-payment-status",
+  templateUrl: "./payment-status.component.html",
 })
 export class PaymentStatusComponent implements OnInit, OnDestroy {
-  status: PaymentStatus | null = null;
-  loading = true;
   private destroyed$ = new Subject<void>();
-  error: string | null = null;
+  private lastStatus: PaymentStatus | null = null;
+  private paymentId!: string;
 
-  constructor(private route: ActivatedRoute, private payments: PaymentsService, private router: Router) {}
+  constructor(
+    private route: ActivatedRoute,
+    private payments: PaymentsService,
+    private notifications: PaymentNotificationsService
+  ) {}
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id')!;
+    this.paymentId = this.route.snapshot.paramMap.get("id")!;
+
     interval(1500)
       .pipe(
         takeUntil(this.destroyed$),
-        switchMap(() => this.payments.getStatus(id).pipe(
-          tap(() => { this.error = null; }),
-          catchError(() => {
-            this.error = 'Falha ao obter status do pagamento. Tentando novamente...';
-            return of({ status: 'Pending' as PaymentStatus });
-          })
-        ))
+        switchMap(() =>
+          this.payments.getStatus(this.paymentId).pipe(
+            catchError(
+              () => of({ status: "Pending" as PaymentStatus })
+            )
+          )
+        )
       )
       .subscribe((res) => {
-        this.status = res.status;
-        this.loading = false;
-        if (this.status === 'Approved' || this.status === 'Declined') {
+        const status = res.status;
+
+        if (status !== this.lastStatus && status !== "Pending") {
+          if (status === "Approved") {
+            this.notifications.showPaymentApproved(
+              "Seu jogo já foi adicionado à sua biblioteca (após o processamento dos eventos)."
+            );
+          } else if (status === "Declined") {
+            this.notifications.showPaymentDeclined(
+              "Não foi possível aprovar seu pagamento. Tente novamente ou use outro método."
+            );
+          }
+
           this.destroyed$.next();
           this.destroyed$.complete();
         }
+
+        this.lastStatus = status;
       });
   }
 

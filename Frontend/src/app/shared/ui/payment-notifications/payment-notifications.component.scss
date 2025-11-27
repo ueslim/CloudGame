@@ -1,0 +1,7 @@
+.payment-toast-container {
+  pointer-events: none;
+
+  .toast {
+    pointer-events: auto;
+  }
+}

@@ -14,6 +14,7 @@ export interface GameDto {
   coverImageUrl?: string;
   promotionalPrice?: number;
   discountPercentage?: number;
+  stock?: number;
 }
 
 export interface CreateGameDto {

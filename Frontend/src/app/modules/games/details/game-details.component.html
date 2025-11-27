@@ -1,8 +1,4 @@
-<app-loading-spinner 
-  *ngIf="loading" 
-  message="Carregando detalhes do jogo..." 
-  size="lg">
-</app-loading-spinner>
+<app-loading-spinner *ngIf="loading" message="Carregando detalhes do jogo..." size="lg"> </app-loading-spinner>
 
 <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
 <div *ngIf="notFound" class="alert alert-warning">Jogo não encontrado</div>
@@ -10,7 +6,12 @@
 <div *ngIf="!loading && game" class="card">
   <div class="row g-0">
     <div class="col-md-5">
-      <img *ngIf="game.coverImageUrl" [src]="game.coverImageUrl" class="img-fluid rounded-start w-100 h-100 object-fit-cover" [alt]="game.title">
+      <img
+        *ngIf="game.coverImageUrl"
+        [src]="game.coverImageUrl"
+        class="img-fluid rounded-start w-100 h-100 object-fit-cover"
+        [alt]="game.title"
+      />
     </div>
     <div class="col-md-7">
       <div class="card-body">
@@ -22,11 +23,20 @@
             </span>
             <div class="d-flex align-items-center gap-2">
               <span *ngIf="game.promotionalPrice" class="text-decoration-line-through text-muted">
-                {{ game.price | currency: 'BRL' }}
+                {{ game.price | currency : "BRL" }}
               </span>
               <span class="badge fs-6" [ngClass]="game.promotionalPrice ? 'bg-success' : 'bg-primary'">
-                {{ (game.promotionalPrice || game.price) | currency: 'BRL' }}
+                {{ game.promotionalPrice || game.price | currency : "BRL" }}
               </span>
+            </div>
+            <div class="mt-2">
+              <span *ngIf="game.stock === 0" class="badge bg-danger"> Esgotado </span>
+
+              <span *ngIf="game.stock && game.stock > 0 && game.stock <= 3" class="badge bg-warning text-dark">
+                Últimas {{ game.stock }} unidade{{ game.stock > 1 ? "s" : "" }}
+              </span>
+
+              <span *ngIf="game.stock && game.stock > 3" class="badge bg-success"> Em estoque </span>
             </div>
           </div>
         </h3>
@@ -43,7 +53,11 @@
           <button class="btn btn-outline-secondary" (click)="goBack()">
             <i class="bi bi-arrow-left me-1"></i> Voltar
           </button>
-          <button class="btn btn-success flex-grow-1 d-flex align-items-center justify-content-center" [disabled]="purchasing" (click)="buy()">
+          <button
+            class="btn btn-success flex-grow-1 d-flex align-items-center justify-content-center"
+            [disabled]="purchasing"
+            (click)="buy()"
+          >
             <span *ngIf="!purchasing">Comprar</span>
             <span *ngIf="purchasing" class="d-flex align-items-center">
               <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
@@ -55,5 +69,3 @@
     </div>
   </div>
 </div>
-
-

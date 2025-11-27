@@ -26,4 +26,6 @@ public class CreateGameDto
     [MaxLength(500)]
     [OptionalUrl]
     public string? CoverImageUrl { get; set; }
+
+    public int Stock { get; set; }
 }

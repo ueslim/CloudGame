@@ -12,4 +12,5 @@ public class GameDto
     public string? CoverImageUrl { get; set; }
     public decimal? PromotionalPrice { get; set; }
     public decimal? DiscountPercentage { get; set; }
+    public int Stock { get; set; }
 }

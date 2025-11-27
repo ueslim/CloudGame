@@ -1,0 +1,33 @@
+<div class="payment-toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100">
+  <div
+    *ngFor="let toast of toasts"
+    class="toast show mb-2"
+    [ngClass]="toast.type === 'success' ? 'text-bg-success' : 'text-bg-danger'"
+    role="alert"
+  >
+    <div class="toast-header">
+      <strong class="me-auto">{{ toast.title }}</strong>
+      <button type="button" class="btn-close btn-close-white" (click)="dismiss(toast.id)"></button>
+    </div>
+
+    <div class="toast-body" (click)="toast.status === 'Approved' && goToLibrary()" style="cursor: pointer">
+      <p class="mb-2">{{ toast.message }}</p>
+
+      <button
+        *ngIf="toast.status === 'Approved'"
+        class="btn btn-sm btn-light me-2"
+        (click)="goToLibrary(); $event.stopPropagation()"
+      >
+        Ir para minha biblioteca
+      </button>
+
+      <button
+        *ngIf="toast.status === 'Declined'"
+        class="btn btn-sm btn-light"
+        (click)="goToStore(); $event.stopPropagation()"
+      >
+        Voltar à loja
+      </button>
+    </div>
+  </div>
+</div>

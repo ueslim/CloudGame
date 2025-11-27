@@ -1,8 +1,4 @@
-<app-loading-spinner 
-  *ngIf="loading" 
-  message="Carregando jogos..." 
-  size="lg">
-</app-loading-spinner>
+<app-loading-spinner *ngIf="loading" message="Carregando jogos..." size="lg"> </app-loading-spinner>
 
 <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
 
@@ -11,33 +7,72 @@
 
   <div class="row" *ngIf="games.length > 0">
     <div class="col-md-4 mb-3" *ngFor="let g of games">
-      <div class="card h-100">
-        <img *ngIf="g.coverImageUrl" [src]="g.coverImageUrl" class="card-img-top" [alt]="g.title">
+      <div class="card h-100 game-card">
+        <img *ngIf="g.coverImageUrl" [src]="g.coverImageUrl" class="card-img-top" [alt]="g.title" />
+
         <div class="card-body">
+          <div *ngIf="g.stock !== undefined" class="mb-2">
+            <span class="stock-pill" [ngClass]="getStockBadgeClass(g)">
+              {{ getStockBadgeLabel(g) }}
+            </span>
+          </div>
+
           <h5 class="card-title d-flex justify-content-between align-items-start">
             <span>{{ g.title }}</span>
             <div class="d-flex flex-column align-items-end gap-1">
-              <span *ngIf="g.promotionalPrice" class="badge bg-danger">
-                -{{ g.discountPercentage }}%
-              </span>
+              <span *ngIf="g.promotionalPrice" class="badge bg-danger"> -{{ g.discountPercentage }}% </span>
               <div class="d-flex flex-column align-items-end">
                 <span *ngIf="g.promotionalPrice" class="text-decoration-line-through text-muted small">
-                  {{ g.price | currency: 'BRL' }}
+                  {{ g.price | currency : "BRL" }}
                 </span>
                 <span class="badge" [ngClass]="g.promotionalPrice ? 'bg-success' : 'bg-primary'">
-                  {{ (g.promotionalPrice || g.price) | currency: 'BRL' }}
+                  {{ g.promotionalPrice || g.price | currency : "BRL" }}
                 </span>
               </div>
             </div>
           </h5>
+
           <p class="card-text mb-1"><strong>Gênero:</strong> {{ g.genre }}</p>
         </div>
+
         <div class="card-footer bg-transparent border-0">
-          <a class="btn btn-outline-primary w-100" [routerLink]="['/games', g.id]">Detalhes</a>
+          <a class="btn btn-outline-primary w-100" [routerLink]="['/games', g.id]"> Detalhes </a>
         </div>
       </div>
     </div>
   </div>
 </div>
+<style>
+  .game-card {
+    transition: transform 0.2s, box-shadow 0.2s;
 
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+    }
+  }
 
+  .stock-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .stock-pill.bg-success {
+    background-color: #e6f4ea !important;
+    color: #1e7e34 !important;
+  }
+
+  .stock-pill.bg-warning {
+    background-color: #fff3cd !important;
+    color: #856404 !important;
+  }
+
+  .stock-pill.bg-danger {
+    background-color: #f8d7da !important;
+    color: #842029 !important;
+  }
+</style>

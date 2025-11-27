@@ -1,27 +1,20 @@
-<div class="container my-5">
-  <app-loading-spinner 
-    *ngIf="loading" 
-    message="Seu pagamento está sendo processado..." 
-    size="lg">
-  </app-loading-spinner>
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="alert alert-info">
+        <h4 class="alert-heading">Pedido efetuado!</h4>
+        <p>
+          Seu pagamento está sendo processado em segundo plano. Você receberá uma notificação assim que ele for
+          <strong>aprovado</strong> ou <strong>recusado</strong>.
+        </p>
+        <hr />
+        <p class="mb-0 text-muted">Você pode continuar navegando na loja ou na sua biblioteca normalmente.</p>
+      </div>
 
-  <div *ngIf="!loading">
-    <div *ngIf="error" class="alert alert-warning mb-3">{{ error }}</div>
-
-    <div *ngIf="status === 'Pending'" class="alert alert-info">
-      Seu pagamento está sendo processado...
-    </div>
-
-    <div *ngIf="status === 'Approved'" class="alert alert-success d-flex justify-content-between align-items-center">
-      <span>Pagamento aprovado! Aproveite seu jogo.</span>
-      <a routerLink="/games" class="btn btn-outline-light">Voltar aos jogos</a>
-    </div>
-
-    <div *ngIf="status === 'Declined'" class="alert alert-danger d-flex justify-content-between align-items-center">
-      <span>Pagamento recusado. Por favor, tente novamente.</span>
-      <a routerLink="/games" class="btn btn-outline-light">Voltar aos jogos</a>
+      <div class="d-flex gap-2">
+        <a routerLink="/games" class="btn btn-primary">Voltar à loja</a>
+        <a routerLink="/games/library" class="btn btn-outline-secondary"> Minha biblioteca </a>
+      </div>
     </div>
   </div>
 </div>
-
-
