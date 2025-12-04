@@ -19,14 +19,15 @@ services:
     networks:
       - users-network
 
-  azurite:
-    image: mcr.microsoft.com/azure-storage/azurite
-    container_name: users-azurite
-    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --loose
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: users-rabbitmq
     ports:
-      - "10000:10000"
-      - "10001:10001"
-      - "10002:10002"
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
     networks:
       - users-network
 
@@ -39,7 +40,10 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__UsersDb=Server=sqlserver,1433;Database=CloudGames.Users;User Id=sa;Password=Your_password123;TrustServerCertificate=True;Encrypt=False;
-      - ConnectionStrings__Storage=DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;
+      - RabbitMQ__HostName=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__UserName=guest
+      - RabbitMQ__Password=guest
       - Queues__Users=users-events
       - JwtSettings__Secret=my-super-secret-key-1234567890-ABCD
       - JwtSettings__Issuer=CloudGames
@@ -48,7 +52,7 @@ services:
       - "5001:8080"
     depends_on:
       - sqlserver
-      - azurite
+      - rabbitmq
     networks:
       - users-network
 

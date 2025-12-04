@@ -2,19 +2,26 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-# Copy csproj files and restore
-COPY src/CloudGames.Games.Api/CloudGames.Games.Api.csproj CloudGames.Games.Api/
-COPY src/CloudGames.Games.Application/CloudGames.Games.Application.csproj CloudGames.Games.Application/
-COPY src/CloudGames.Games.Domain/CloudGames.Games.Domain.csproj CloudGames.Games.Domain/
-COPY src/CloudGames.Games.Infrastructure/CloudGames.Games.Infrastructure.csproj CloudGames.Games.Infrastructure/
-RUN dotnet restore CloudGames.Games.Api/CloudGames.Games.Api.csproj
+# Copy all csproj files first (mantém estrutura de diretórios para referências relativas)
+COPY src/CloudGames.Games.Domain/CloudGames.Games.Domain.csproj src/CloudGames.Games.Domain/
+COPY src/CloudGames.Games.Application/CloudGames.Games.Application.csproj src/CloudGames.Games.Application/
+COPY src/CloudGames.Games.Infrastructure/CloudGames.Games.Infrastructure.csproj src/CloudGames.Games.Infrastructure/
+COPY src/CloudGames.Games.Api/CloudGames.Games.Api.csproj src/CloudGames.Games.Api/
 
-# Copy source code
-COPY src/ ./
+# Restore dependencies
+RUN dotnet restore src/CloudGames.Games.Api/CloudGames.Games.Api.csproj
 
-# Restore again (to regenerate project.assets.json in clean Linux environment) and publish
-RUN dotnet restore CloudGames.Games.Api/CloudGames.Games.Api.csproj && \
-    dotnet publish CloudGames.Games.Api/CloudGames.Games.Api.csproj -c Release -o /app/publish --no-restore
+# Copy all source code (copia conteúdo, não o diretório src/)
+COPY src/CloudGames.Games.Domain/ src/CloudGames.Games.Domain/
+COPY src/CloudGames.Games.Application/ src/CloudGames.Games.Application/
+COPY src/CloudGames.Games.Infrastructure/ src/CloudGames.Games.Infrastructure/
+COPY src/CloudGames.Games.Api/ src/CloudGames.Games.Api/
+
+# Restore again after copying source (to ensure all files are in place)
+RUN dotnet restore src/CloudGames.Games.Api/CloudGames.Games.Api.csproj
+
+# Build and publish
+RUN dotnet publish src/CloudGames.Games.Api/CloudGames.Games.Api.csproj -c Release -o /app/publish --no-restore
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime

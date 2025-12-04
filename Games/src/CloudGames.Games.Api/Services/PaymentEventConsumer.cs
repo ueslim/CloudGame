@@ -1,7 +1,9 @@
+using System.Text;
 using System.Text.Json;
-using Azure.Storage.Queues;
-using Azure.Storage.Queues.Models;
 using CloudGames.Games.Application.Interfaces;
+using Microsoft.Extensions.Configuration;
+using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
 
 namespace CloudGames.Games.Api.Services;
 
@@ -9,105 +11,101 @@ public class PaymentEventConsumer : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<PaymentEventConsumer> _logger;
-    private readonly QueueClient _queueClient;
+    private readonly IConnection _connection;
+    private readonly IModel _channel;
+    private readonly string _queueName;
 
     public PaymentEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<PaymentEventConsumer> logger,
-        QueueClient queueClient)
+        IConfiguration configuration)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
-        _queueClient = queueClient;
+
+        var hostName = configuration["RabbitMQ:HostName"] ?? "localhost";
+        var port = int.Parse(configuration["RabbitMQ:Port"] ?? "5672");
+        var userName = configuration["RabbitMQ:UserName"] ?? "guest";
+        var password = configuration["RabbitMQ:Password"] ?? "guest";
+        _queueName = configuration["Queues:Payments"] ?? "payments-events";
+
+        var factory = new ConnectionFactory
+        {
+            HostName = hostName,
+            Port = port,
+            UserName = userName,
+            Password = password
+        };
+        _connection = factory.CreateConnection();
+        _channel = _connection.CreateModel();
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _logger.LogInformation("Consumidor de eventos de pagamento iniciado - aguardando eventos na fila");
 
-        // Aguarda um pouco antes de começar
         await Task.Delay(3000, stoppingToken);
 
-        while (!stoppingToken.IsCancellationRequested)
+        _channel.QueueDeclare(queue: _queueName, durable: true, exclusive: false, autoDelete: false, arguments: null);
+
+        var consumer = new EventingBasicConsumer(_channel);
+        consumer.Received += async (model, ea) =>
         {
+            var body = ea.Body.ToArray();
+            var message = Encoding.UTF8.GetString(body);
+            var deliveryTag = ea.DeliveryTag;
+
             try
             {
-                // Cria a fila se não existir
-                await _queueClient.CreateIfNotExistsAsync(cancellationToken: stoppingToken);
+                var eventData = JsonSerializer.Deserialize<PaymentApprovedEvent>(message);
 
-                // Recebe mensagens da fila (até 10 por vez)
-                QueueMessage[]? messages = null;
-                try
+                if (eventData != null)
                 {
-                    var response = await _queueClient.ReceiveMessagesAsync(
-                        maxMessages: 10,
-                        cancellationToken: stoppingToken);
-                    messages = response.Value;
+                    _logger.LogInformation(
+                        "Evento recebido - Usuario: {UserId}, Jogo: {GameId}, Valor pago: {Amount}",
+                        eventData.UserId, eventData.GameId, eventData.Amount);
+
+                    using var scope = _serviceProvider.CreateScope();
+                    var gameService = scope.ServiceProvider.GetRequiredService<IGameService>();
+
+                    await gameService.RegisterPurchaseAsync(eventData.GameId, eventData.UserId.ToString(), eventData.Amount);
+
+                    _logger.LogInformation(
+                        "Jogo {GameId} adicionado à biblioteca do usuario {UserId} com valor {Amount}",
+                        eventData.GameId, eventData.UserId, eventData.Amount);
+
+                    _channel.BasicAck(deliveryTag: deliveryTag, multiple: false);
                 }
-                catch (Exception ex)
+                else
                 {
-                    _logger.LogWarning(ex, "Erro ao receber mensagens da fila - fila pode não existir ainda");
-                    await Task.Delay(5000, stoppingToken);
-                    continue;
+                    _logger.LogWarning("Mensagem inválida, descartando");
+                    _channel.BasicAck(deliveryTag: deliveryTag, multiple: false);
                 }
-
-                if (messages == null || messages.Length == 0)
-                {
-                    // Sem mensagens, aguarda antes de tentar novamente
-                    await Task.Delay(2000, stoppingToken);
-                    continue;
-                }
-
-                foreach (var message in messages)
-                {
-                    try
-                    {
-                        var eventData = message.Body.ToObjectFromJson<PaymentApprovedEvent>();
-
-                        if (eventData != null)
-                        {
-                            _logger.LogInformation(
-                                "Evento recebido - Usuario: {UserId}, Jogo: {GameId}, Valor pago: {Amount}",
-                                eventData.UserId, eventData.GameId, eventData.Amount);
-
-                            using var scope = _serviceProvider.CreateScope();
-                            var gameService = scope.ServiceProvider.GetRequiredService<IGameService>();
-
-                            // Passa o valor efetivamente pago (com desconto se aplicável)
-                            await gameService.RegisterPurchaseAsync(eventData.GameId, eventData.UserId.ToString(), eventData.Amount);
-
-                            _logger.LogInformation(
-                                "Jogo {GameId} adicionado à biblioteca do usuario {UserId} com valor {Amount}",
-                                eventData.GameId, eventData.UserId, eventData.Amount);
-
-                            await _queueClient.DeleteMessageAsync(
-                                message.MessageId,
-                                message.PopReceipt,
-                                stoppingToken);
-                        }
-                        else
-                        {
-                            _logger.LogWarning("Mensagem inválida, removendo da fila: {MessageId}", message.MessageId);
-                            await _queueClient.DeleteMessageAsync(message.MessageId, message.PopReceipt, stoppingToken);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Erro ao processar evento. MessageId: {MessageId}", message.MessageId);
-                        await _queueClient.DeleteMessageAsync(message.MessageId, message.PopReceipt, stoppingToken);
-                    }
-                }
-
-                _logger.LogInformation("Processadas {Count} mensagem(ns) da fila de pagamentos", messages.Length);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Erro no consumidor de eventos de pagamento");
-                await Task.Delay(5000, stoppingToken);
+                _logger.LogError(ex, "Erro ao processar evento");
+                _channel.BasicNack(deliveryTag: deliveryTag, multiple: false, requeue: true);
             }
+        };
+
+        _channel.BasicConsume(queue: _queueName, autoAck: false, consumer: consumer);
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            await Task.Delay(1000, stoppingToken);
         }
 
         _logger.LogInformation("Consumidor de eventos de pagamento parado");
+    }
+
+    public override void Dispose()
+    {
+        _channel?.Close();
+        _connection?.Close();
+        _channel?.Dispose();
+        _connection?.Dispose();
+        base.Dispose();
     }
 
     private class PaymentApprovedEvent

@@ -1,7 +1,7 @@
-using System.Text.Json;
-using Azure.Storage.Queues;
+using CloudGames.Payments.Infra.Messaging;
 using CloudGames.Payments.Infra.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -12,13 +12,22 @@ public class OutboxPublisher : BackgroundService
 {
     private readonly IServiceProvider _services;
     private readonly ILogger<OutboxPublisher> _logger;
-    private readonly QueueClient _queueClient;
+    private readonly RabbitMQHelper _rabbitMQ;
+    private readonly string _queueName;
 
-    public OutboxPublisher(IServiceProvider services, ILogger<OutboxPublisher> logger, QueueClient queueClient)
+    public OutboxPublisher(IServiceProvider services, ILogger<OutboxPublisher> logger, IConfiguration configuration, ILoggerFactory loggerFactory)
     {
         _services = services;
         _logger = logger;
-        _queueClient = queueClient;
+
+        var hostName = configuration["RabbitMQ:HostName"] ?? "localhost";
+        var port = int.Parse(configuration["RabbitMQ:Port"] ?? "5672");
+        var userName = configuration["RabbitMQ:UserName"] ?? "guest";
+        var password = configuration["RabbitMQ:Password"] ?? "guest";
+        
+        var rabbitMQLogger = loggerFactory.CreateLogger<CloudGames.Payments.Infra.Messaging.RabbitMQHelper>();
+        _rabbitMQ = new RabbitMQHelper(hostName, port, userName, password, rabbitMQLogger);
+        _queueName = configuration["Queues:Payments"] ?? "payments-events";
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -41,8 +50,7 @@ public class OutboxPublisher : BackgroundService
                     continue;
                 }
 
-                // Cria a fila se não existir
-                await _queueClient.CreateIfNotExistsAsync(cancellationToken: stoppingToken);
+                _rabbitMQ.EnsureQueueExists(_queueName);
 
                 foreach (var msg in pending)
                 {
@@ -50,7 +58,7 @@ public class OutboxPublisher : BackgroundService
                     {
                         if (msg.Type == "PaymentApproved")
                         {
-                            await _queueClient.SendMessageAsync(msg.Payload, cancellationToken: stoppingToken);
+                            _rabbitMQ.Publish(_queueName, msg.Payload);
                         }
 
                         msg.ProcessedAt = DateTime.UtcNow;
@@ -73,5 +81,11 @@ public class OutboxPublisher : BackgroundService
                 await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
             }
         }
+    }
+
+    public override void Dispose()
+    {
+        _rabbitMQ?.Dispose();
+        base.Dispose();
     }
 }

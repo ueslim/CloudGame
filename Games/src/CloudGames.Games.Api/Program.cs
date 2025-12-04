@@ -96,17 +96,6 @@ builder.Services.AddHttpClient("PaymentsApi", client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
-// Register Azure Storage Queue for payment events
-builder.Services.AddSingleton(sp =>
-{
-    var storageConn = builder.Configuration.GetConnectionString("Storage") ?? "UseDevelopmentStorage=true";
-    var queueName = builder.Configuration["Queues:Payments"] ?? "payments-events";
-    return new Azure.Storage.Queues.QueueClient(storageConn, queueName, new Azure.Storage.Queues.QueueClientOptions
-    {
-        MessageEncoding = Azure.Storage.Queues.QueueMessageEncoding.Base64
-    });
-});
-
 // Register Payment Event Consumer background service
 builder.Services.AddHostedService<CloudGames.Games.Api.Services.PaymentEventConsumer>();
 builder.Services.AddHostedService<OutboxPublisher>();

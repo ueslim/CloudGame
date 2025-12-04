@@ -23,11 +23,19 @@ namespace CloudGames.BFF.Orders.Services
 
         public async Task<List<GameDto>> GetAll()
         {
-            var response = await _httpClient.GetAsync($"/api/games");
+            try
+            {
+                var response = await _httpClient.GetAsync($"/api/games");
 
-            HandleErrorResponse(response);
+                HandleErrorResponse(response);
 
-            return await DeserializeResponseObject<List<GameDto>>(response);
+                var result = await DeserializeResponseObject<List<GameDto>>(response);
+                return result ?? new List<GameDto>();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erro ao buscar jogos: {ex.Message}", ex);
+            }
         }
 
         public async Task<GameDto> GetById(Guid id)

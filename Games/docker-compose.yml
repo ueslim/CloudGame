@@ -19,14 +19,15 @@ services:
     networks:
       - games-network
 
-  azurite:
-    image: mcr.microsoft.com/azure-storage/azurite
-    container_name: games-azurite
-    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --loose
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: games-rabbitmq
     ports:
-      - "10003:10000"
-      - "10004:10001"
-      - "10005:10002"
+      - "5673:5672"
+      - "15673:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
     networks:
       - games-network
 
@@ -59,16 +60,20 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__GamesDb=Server=sqlserver,1433;Database=CloudGames.Games;User Id=sa;Password=Your_password123;TrustServerCertificate=True;Encrypt=False;
-      - ConnectionStrings__Storage=DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;
+      - RabbitMQ__HostName=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__UserName=guest
+      - RabbitMQ__Password=guest
       - Elastic__Endpoint=http://elasticsearch:9200
       - Elastic__IndexName=games
       - Queues__Payments=payments-events
+      - Queues__Games=games-events
       - Services__PaymentsApi=http://localhost:5003
     ports:
       - "5002:8080"
     depends_on:
       - sqlserver
-      - azurite
+      - rabbitmq
       - elasticsearch
     networks:
       - games-network

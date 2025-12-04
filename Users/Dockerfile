@@ -2,19 +2,26 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-# Copy csproj files and restore
-COPY src/CloudGames.Users.Web/CloudGames.Users.Web.csproj CloudGames.Users.Web/
-COPY src/CloudGames.Users.Application/CloudGames.Users.Application.csproj CloudGames.Users.Application/
-COPY src/CloudGames.Users.Domain/CloudGames.Users.Domain.csproj CloudGames.Users.Domain/
-COPY src/CloudGames.Users.Infra/CloudGames.Users.Infra.csproj CloudGames.Users.Infra/
-RUN dotnet restore CloudGames.Users.Web/CloudGames.Users.Web.csproj
+# Copy all csproj files first (mantém estrutura de diretórios para referências relativas)
+COPY src/CloudGames.Users.Domain/CloudGames.Users.Domain.csproj src/CloudGames.Users.Domain/
+COPY src/CloudGames.Users.Application/CloudGames.Users.Application.csproj src/CloudGames.Users.Application/
+COPY src/CloudGames.Users.Infra/CloudGames.Users.Infra.csproj src/CloudGames.Users.Infra/
+COPY src/CloudGames.Users.Web/CloudGames.Users.Web.csproj src/CloudGames.Users.Web/
 
-# Copy source code
-COPY src/ ./
+# Restore dependencies
+RUN dotnet restore src/CloudGames.Users.Web/CloudGames.Users.Web.csproj
 
-# Restore again (to regenerate project.assets.json in clean Linux environment) and publish
-RUN dotnet restore CloudGames.Users.Web/CloudGames.Users.Web.csproj && \
-    dotnet publish CloudGames.Users.Web/CloudGames.Users.Web.csproj -c Release -o /app/publish --no-restore
+# Copy all source code (copia conteúdo, não o diretório src/)
+COPY src/CloudGames.Users.Domain/ src/CloudGames.Users.Domain/
+COPY src/CloudGames.Users.Application/ src/CloudGames.Users.Application/
+COPY src/CloudGames.Users.Infra/ src/CloudGames.Users.Infra/
+COPY src/CloudGames.Users.Web/ src/CloudGames.Users.Web/
+
+# Restore again after copying source (to ensure all files are in place)
+RUN dotnet restore src/CloudGames.Users.Web/CloudGames.Users.Web.csproj
+
+# Build and publish
+RUN dotnet publish src/CloudGames.Users.Web/CloudGames.Users.Web.csproj -c Release -o /app/publish --no-restore
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime

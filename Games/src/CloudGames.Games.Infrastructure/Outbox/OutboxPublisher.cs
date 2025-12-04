@@ -1,5 +1,5 @@
-using Azure.Storage.Queues;
 using CloudGames.Games.Infrastructure.Data;
+using CloudGames.Games.Infrastructure.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,20 +12,22 @@ public class OutboxPublisher : BackgroundService
 {
     private readonly IServiceProvider _services;
     private readonly ILogger<OutboxPublisher> _logger;
-    private readonly QueueClient _queueClient;
+    private readonly RabbitMQHelper _rabbitMQ;
+    private readonly string _queueName;
 
-    public OutboxPublisher(IServiceProvider services, ILogger<OutboxPublisher> logger, IConfiguration configuration)
+    public OutboxPublisher(IServiceProvider services, ILogger<OutboxPublisher> logger, IConfiguration configuration, ILoggerFactory loggerFactory)
     {
         _services = services;
         _logger = logger;
 
-        var storageConn = configuration.GetConnectionString("Storage") ?? "UseDevelopmentStorage=true";
-        var queueName = configuration["Queues:Games"] ?? "games-events";
-
-        _queueClient = new QueueClient(storageConn, queueName, new QueueClientOptions
-        {
-            MessageEncoding = QueueMessageEncoding.Base64
-        });
+        var hostName = configuration["RabbitMQ:HostName"] ?? "localhost";
+        var port = int.Parse(configuration["RabbitMQ:Port"] ?? "5672");
+        var userName = configuration["RabbitMQ:UserName"] ?? "guest";
+        var password = configuration["RabbitMQ:Password"] ?? "guest";
+        
+        var rabbitMQLogger = loggerFactory.CreateLogger<CloudGames.Games.Infrastructure.Messaging.RabbitMQHelper>();
+        _rabbitMQ = new RabbitMQHelper(hostName, port, userName, password, rabbitMQLogger);
+        _queueName = configuration["Queues:Games"] ?? "games-events";
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -48,14 +50,13 @@ public class OutboxPublisher : BackgroundService
                     continue;
                 }
 
-                // Cria a fila se não existir
-                await _queueClient.CreateIfNotExistsAsync(cancellationToken: stoppingToken);
+                _rabbitMQ.EnsureQueueExists(_queueName);
 
                 foreach (var msg in pending)
                 {
                     try
                     {
-                        await _queueClient.SendMessageAsync(msg.Payload, stoppingToken);
+                        _rabbitMQ.Publish(_queueName, msg.Payload);
                         msg.ProcessedAt = DateTime.UtcNow;
                     }
                     catch (Exception ex)
@@ -72,9 +73,15 @@ public class OutboxPublisher : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "GamesOutboxPublisher  loop error");
+                _logger.LogError(ex, "GamesOutboxPublisher loop error");
                 await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
             }
         }
+    }
+
+    public override void Dispose()
+    {
+        _rabbitMQ?.Dispose();
+        base.Dispose();
     }
 }

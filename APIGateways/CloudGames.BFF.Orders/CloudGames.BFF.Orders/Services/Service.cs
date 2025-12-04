@@ -19,12 +19,19 @@ namespace CloudGames.BFF.Orders.Services
 
         protected async Task<T> DeserializeResponseObject<T>(HttpResponseMessage responseMessage)
         {
+            var content = await responseMessage.Content.ReadAsStringAsync();
+            
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                return default(T);
+            }
+
             var options = new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true
             };
 
-            return JsonSerializer.Deserialize<T>(await responseMessage.Content.ReadAsStringAsync(), options);
+            return JsonSerializer.Deserialize<T>(content, options);
         }
 
         protected bool HandleErrorResponse(HttpResponseMessage response)

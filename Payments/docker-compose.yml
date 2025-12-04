@@ -19,14 +19,15 @@ services:
     networks:
       - payments-network
 
-  azurite:
-    image: mcr.microsoft.com/azure-storage/azurite
-    container_name: payments-azurite
-    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --loose
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: payments-rabbitmq
     ports:
-      - "10006:10000"
-      - "10007:10001"
-      - "10008:10002"
+      - "5674:5672"
+      - "15674:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
     networks:
       - payments-network
 
@@ -39,13 +40,18 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__PaymentsDb=Server=sqlserver,1433;Database=CloudGames.Payments;User Id=sa;Password=Your_password123;TrustServerCertificate=True;Encrypt=False;
-      - ConnectionStrings__Storage=DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;
+      - RabbitMQ__HostName=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__UserName=guest
+      - RabbitMQ__Password=guest
+      - Queues__Payments=payments-events
+      - Queues__Games=games-events
       - Services__GamesApi=http://localhost:5002
     ports:
       - "5003:8080"
     depends_on:
       - sqlserver
-      - azurite
+      - rabbitmq
     networks:
       - payments-network
 

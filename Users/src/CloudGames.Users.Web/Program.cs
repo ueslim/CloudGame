@@ -1,4 +1,3 @@
-using Azure.Storage.Queues;
 using CloudGames.Users.Application.Abstractions;
 using CloudGames.Users.Application.Users.Handlers;
 using CloudGames.Users.Domain.Abstractions;
@@ -32,7 +31,6 @@ builder.Services.AddDbContext<OutboxContext>(o => o.UseSqlServer(configuration.G
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UsersDbContext>());
 builder.Services.AddScoped<IEventStore, EventOutboxBridge>();
-builder.Services.AddSingleton(sp => new QueueClient(configuration.GetConnectionString("Storage") ?? "UseDevelopmentStorage=true", configuration["Queues:Users"] ?? "users-events"));
 builder.Services.AddHostedService<OutboxPublisher>();
 
 // Application services
