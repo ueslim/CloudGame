@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bff-orders-config
+data:
+  ASPNETCORE_ENVIRONMENT: "Development"
+  ASPNETCORE_URLS: "http://+:8080"
+  CatalogUrl: "http://games-api:80"  # Nome do Service K8s
+  PaymentUrl: "http://payments-api:80"  # Nome do Service K8s

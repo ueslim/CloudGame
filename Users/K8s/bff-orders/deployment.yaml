@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bff-orders
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bff-orders
+  template:
+    metadata:
+      labels:
+        app: bff-orders
+    spec:
+      initContainers:
+      - name: wait-for-games-api
+        image: busybox:1.36
+        command: ['sh', '-c', "until nc -z games-api 80; do sleep 3; done;"]
+        resources:
+          requests:
+            cpu: "10m"
+            memory: "16Mi"
+      - name: wait-for-payments-api
+        image: busybox:1.36
+        command: ['sh', '-c', "until nc -z payments-api 80; do sleep 3; done;"]
+        resources:
+          requests:
+            cpu: "10m"
+            memory: "16Mi"
+      containers:
+      - name: bff-orders
+        image: cloudgames-bff-orders:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        # --- ADICIONADO PARA HPA ---
+        resources:
+          requests:
+            cpu: "100m"      # Reserva 0.1 CPU (mínimo garantido)
+            memory: "128Mi"  # Reserva 128MB RAM
+          limits:
+            cpu: "500m"      # Máximo que pode usar
+            memory: "256Mi"  # Máximo de RAM antes de levar Kill
+        # ---------------------------
+        envFrom:
+        - configMapRef:
+            name: bff-orders-config
+        - secretRef:
+            name: bff-orders-secret
