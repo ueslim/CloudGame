@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      initContainers:
+      - name: wait-for-users-api
+        image: busybox:1.36
+        command: ['sh', '-c', "until nc -z users-api 80; do sleep 3; done;"]
+      - name: wait-for-games-api
+        image: busybox:1.36
+        command: ['sh', '-c', "until nc -z games-api 80; do sleep 3; done;"]
+      - name: wait-for-payments-api
+        image: busybox:1.36
+        command: ['sh', '-c', "until nc -z payments-api 80; do sleep 3; done;"]
+      - name: wait-for-bff-orders
+        image: busybox:1.36
+        command: ['sh', '-c', "until nc -z bff-orders 8080; do sleep 3; done;"]
+      containers:
+      - name: frontend
+        image: cloudgames-frontend:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 80
+        # --- ADICIONADO PARA HPA ---
+        resources:
+          requests:
+            cpu: "100m"      # Reserva 0.1 CPU (mínimo garantido)
+            memory: "128Mi"  # Reserva 128MB RAM
+          limits:
+            cpu: "500m"      # Máximo que pode usar
+            memory: "256Mi"  # Máximo de RAM antes de levar Kill
+        # ---------------------------
+        envFrom:
+        - configMapRef:
+            name: frontend-config
+        - secretRef:
+            name: frontend-secret
