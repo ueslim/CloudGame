@@ -58,3 +58,12 @@ Ou pressione STOP no painel do Docker Desktop
 - **Clean Architecture** - Separação em camadas (Domain, Application, Infrastructure)
 - **Event Sourcing** - Armazenamento de eventos
 - **Health Checks** - Monitoramento de saúde dos serviços
+
+### Arquitetura no Kubernetes
+A aplicação é orquestrada em um cluster Kubernetes, garantindo que cada componente (APIs, Frontend e Infraestrutura) rode em pods isolados e escaláveis. Componentes do Cluster:
+- **Frontend** - Interface do usuário acessível externamente.
+- **Microservices**- users-api, games-api, payments-api e bff-orders.
+- **Stateful Resources**- SQL Server, Elasticsearch e RabbitMQ rodando como serviços internos do cluster.
+<img width="443" height="494" alt="image" src="https://github.com/user-attachments/assets/48b8c05a-b714-456f-b328-110c86a8b6e3" />
+
+
