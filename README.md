@@ -64,6 +64,30 @@ A aplicação é orquestrada em um cluster Kubernetes, garantindo que cada compo
 - **Frontend** - Interface do usuário acessível externamente.
 - **Microservices**- users-api, games-api, payments-api e bff-orders.
 - **Stateful Resources**- SQL Server, Elasticsearch e RabbitMQ rodando como serviços internos do cluster.
-<img width="443" height="494" alt="image" src="https://github.com/user-attachments/assets/48b8c05a-b714-456f-b328-110c86a8b6e3" />
+
+### Abaixo os diagramas requisitados nesta etapa
+<div align="center">
+  <figure>
+    <img width="435" height="481" alt="DiagramaArquitetura" src="https://github.com/user-attachments/assets/86f3f1cc-6c27-4107-b064-588f752a8a4d" />
+  </br>
+    <figcaption>Figura 1: Diagrama Arquitetura</figcaption>
+  </figure>
+</div>
+  </br>
+<div align="center">
+  <figure>
+    <img width="654" height="737" alt="Fluxo-Compra" src="https://github.com/user-attachments/assets/d95fa9a4-c9ee-4639-8d89-e2c88b3d53f2" />
+  </br>
+    <figcaption>Figura 2: Fluxo de Compra</figcaption>
+  </figure>
+</div>
+  </br>
+<div align="center">
+  <figure>
+    <img width="416" height="489" alt="Diagrama-Observabilidade-Kubernetes-C4" src="https://github.com/user-attachments/assets/2e4086ef-09cf-4773-9c2e-a72fdb0d6b1d" />
+      </br>
+    <figcaption>Figura 3: Diagrama de Observalibidade, Kubernetes e C4 Containers</figcaption>
+  </figure>
+</div>
 
 
