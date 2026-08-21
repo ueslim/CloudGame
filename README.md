@@ -1,71 +1,71 @@
 # CloudGames
 
-Uma loja de jogos online completa.
+A complete online game store.
 
-## O que você precisa ter instalado
+## Prerequisites
 
-- **Docker Desktop** - [Baixar aqui](https://www.docker.com/products/docker-desktop/)
+- **Docker Desktop** - [Download here](https://www.docker.com/products/docker-desktop/)
 
-Só isso! O Docker vai cuidar de tudo.
+That's it! Docker will handle everything.
 
-## Como rodar o projeto
+## How to run the project
 
-### 1. Baixar o código
-Baixar o projeto do repositorio do GitHub
-Acessar a pasta do projeto cd CloudGames
+### 1. Download the code
+Download the project from the GitHub repository
+Navigate to the project folder `cd CloudGames`
 
-### 2. Rodar o projeto
-docker compose up Aguarde alguns minutos na primeira vez demora um pouco mais. (vai baixar tudo automaticamente).
+### 2. Run the project
+`docker compose up` Wait a few minutes the first time, as it takes a bit longer. (it will download everything automatically).
 
-### 3. Pronto! Acesse:
+### 3. Ready! Access:
 - **Site**: http://localhost:4200
 
-## Parar o projeto
-Pressione Ctrl+C no terminal
-Ou rode
-docker compose down na linha de comando
-Ou pressione STOP no painel do Docker Desktop
+## Stopping the project
+Press Ctrl+C in the terminal
+Or run
+`docker compose down` in the command line
+Or press STOP in the Docker Desktop dashboard
 
-## Tecnologias usadas
+## Tech Stack
 
 ### Frontend
-- **Angular 18** - Framework web
-- **TypeScript 5.5** - Linguagem de programação
-- **Bootstrap 5.3** - Framework CSS para design
-- **RxJS 7.8** - Programação reativa
-- **Auth0 JWT** - Autenticação com tokens
+- **Angular 18** - Web framework
+- **TypeScript 5.5** - Programming language
+- **Bootstrap 5.3** - CSS framework for design
+- **RxJS 7.8** - Reactive programming
+- **Auth0 JWT** - Authentication with tokens
 
 ### Backend
-- **.NET 8** - Framework para APIs
-- **C#** - Linguagem de programação
-- **Entity Framework Core 9.0** - ORM para banco de dados
-- **ASP.NET Core** - Framework web para APIs REST
-- **Swagger/OpenAPI** - Documentação automática das APIs
+- **.NET 8** - Framework for APIs
+- **C#** - Programming language
+- **Entity Framework Core 9.0** - Database ORM
+- **ASP.NET Core** - Web framework for REST APIs
+- **Swagger/OpenAPI** - Automatic API documentation
 
-### Banco de Dados e Storage
-- **SQL Server 2022** - Banco de dados principal
-- **Elasticsearch 8.11** - Motor de busca e indexação
-- **Azurite** - Emulador do Azure Storage (filas e blobs)
+### Database and Storage
+- **SQL Server 2022** - Main database
+- **Elasticsearch 8.11** - Search and indexing engine
+- **Azurite** - Azure Storage emulator (queues and blobs)
 
-### Infraestrutura e DevOps
-- **Docker & Docker Compose** - Containerização
-- **Nginx** - Servidor web para o frontend
-- **Prometheus** - Coleta de métricas
-- **Serilog** - Sistema de logs estruturados
+### Infrastructure and DevOps
+- **Docker & Docker Compose** - Containerization
+- **Nginx** - Web server for the frontend
+- **Prometheus** - Metrics collection
+- **Serilog** - Structured logging system
 
-### Arquitetura
-- **Microserviços** - 3 APIs independentes (Users, Games, Payments)
-- **Clean Architecture** - Separação em camadas (Domain, Application, Infrastructure)
-- **Event Sourcing** - Armazenamento de eventos
-- **Health Checks** - Monitoramento de saúde dos serviços
+### Architecture
+- **Microservices** - 3 independent APIs (Users, Games, Payments)
+- **Clean Architecture** - Layer separation (Domain, Application, Infrastructure)
+- **Event Sourcing** - Event storage
+- **Health Checks** - Service health monitoring
 
-### Arquitetura no Kubernetes
-A aplicação é orquestrada em um cluster Kubernetes, garantindo que cada componente (APIs, Frontend e Infraestrutura) rode em pods isolados e escaláveis. Componentes do Cluster:
-- **Frontend** - Interface do usuário acessível externamente.
-- **Microservices**- users-api, games-api, payments-api e bff-orders.
-- **Stateful Resources**- SQL Server, Elasticsearch e RabbitMQ rodando como serviços internos do cluster.
+### Kubernetes Architecture
+The application is orchestrated in a Kubernetes cluster, ensuring that each component (APIs, Frontend, and Infrastructure) runs in isolated and scalable pods. Cluster Components:
+- **Frontend** - User interface accessible externally.
+- **Microservices** - users-api, games-api, payments-api, and bff-orders.
+- **Stateful Resources** - SQL Server, Elasticsearch, and RabbitMQ running as internal cluster services.
 
-### Abaixo os diagramas requisitados nesta etapa
+### Below are the diagrams required for this step
 <div align="center">
   <figure>
     <img width="435" height="481" alt="DiagramaArquitetura" src="https://github.com/user-attachments/assets/86f3f1cc-6c27-4107-b064-588f752a8a4d" />
